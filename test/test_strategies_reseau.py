@@ -27,7 +27,7 @@ class TestStrategiesReseau(unittest.TestCase):
         self.assertTrue(r.valider_reseau())
         self.assertTrue(r.valider_distribution(t))
 
-    # ---------- Strategie optimisee ----------
+   
 
     def test_config_optimisee(self):
         r = Reseau()
@@ -54,13 +54,14 @@ class TestStrategiesReseau(unittest.TestCase):
             [Case.ENTREE, Case.OBSTACLE, Case.CLIENT],
             [Case.VIDE,   Case.VIDE,     Case.VIDE],
         ]
-        t.hauteur, t.largeur = 2, 3
+        t.hauteur=2 
+        t.largeur =3
         r = Reseau()
         r.set_strategie(StrategieReseauOptimisee())
         r.configurer(t)
         self.assertTrue(r.valider_reseau())
         self.assertTrue(r.valider_distribution(t))
-        self.assertAlmostEqual(r.calculer_cout(t), 7.0)
+        self.assertEqual(r.calculer_cout(t), 7.0)
 
     def test_config_optimisee_sans_entree(self):
         t = Terrain()
