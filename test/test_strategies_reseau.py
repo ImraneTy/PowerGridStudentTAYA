@@ -38,17 +38,17 @@ class TestStrategiesReseau(unittest.TestCase):
         r.configurer(t)
         self.assertTrue(r.valider_reseau())
         self.assertTrue(r.valider_distribution(t))
-        self.assertAlmostEqual(r.calculer_cout(t), 58.5)
+        self.assertEqual(r.calculer_cout(t), 58.5)
 
         t.charger("terrains/t2.txt")
         r.configurer(t)
         self.assertTrue(r.valider_reseau())
         self.assertTrue(r.valider_distribution(t))
-        self.assertAlmostEqual(r.calculer_cout(t), 103.5)
+        self.assertEqual(r.calculer_cout(t), 103.5)
 
-    def test_config_optimisee_traverse_obstacle_si_moins_cher(self):
-        # Traverser l'obstacle : 3 noeuds (1 + 2 + 1) + 2 arcs (3)  = 7 M EUR
-        # Le contourner par le bas : 5 noeuds (5) + 4 arcs (6)     = 11 M EUR
+    def test_optimisee_obstacle(self):
+        #traverser l'obstacle coute 7, le contourner coute 11
+        
         t = Terrain()
         t.cases = [
             [Case.ENTREE, Case.OBSTACLE, Case.CLIENT],
@@ -65,16 +65,17 @@ class TestStrategiesReseau(unittest.TestCase):
     def test_config_optimisee_sans_entree(self):
         t = Terrain()
         t.cases = [[Case.VIDE, Case.CLIENT]]
-        t.hauteur, t.largeur = 1, 2
+        t.hauteur = 1
+        t.largeur = 2
         r = Reseau()
         r.set_strategie(StrategieReseauOptimisee())
         r.configurer(t)
         self.assertEqual(r.noeud_entree, -1)
         self.assertFalse(r.valider_reseau())
 
-    # ---------- Strategie manuelle (menu d'Imrane) ----------
-    # patch remplace input() par une liste de reponses preparees a l'avance,
-    # et print() par une fonction muette : le test tourne sans clavier (Jenkins).
+    
+    # patch remplace input() par les reponses de la liste
+    
 
     def test_config_manuelle(self):
         t = Terrain()
@@ -97,8 +98,10 @@ class TestStrategiesReseau(unittest.TestCase):
         ]
         r = Reseau()
         r.set_strategie(StrategieReseauManuelle())
-        with patch("builtins.input", side_effect=reponses), patch("builtins.print"):
-            r.configurer(t)
+        with patch("builtins.input", side_effect=reponses):
+            with patch("builtins.print"):
+                r.configurer(t)
+            
 
         self.assertEqual(r.noeud_entree, 0)
         self.assertEqual(len(r.noeuds), 5)
@@ -106,11 +109,11 @@ class TestStrategiesReseau(unittest.TestCase):
         self.assertTrue(r.valider_reseau())
         self.assertTrue(r.valider_distribution(t))
 
-    def test_config_manuelle_saisies_invalides(self):
+    def test_manuelle_erreurs(self):
         t = Terrain()
         t.cases = [[Case.ENTREE, Case.CLIENT, Case.VIDE]]
         reponses = [
-            "1", "a",               # identifiant qui n'est pas un nombre : refuse
+            "1", "a",               # identifiant : pas un nombre : refuse
             "3", "0",               # entree sur un noeud qui n'existe pas : refuse
             "9",                    # choix de menu invalide
             "1", "0", "0", "0",     # noeud 0 en (0,0) : accepte
@@ -128,21 +131,25 @@ class TestStrategiesReseau(unittest.TestCase):
         ]
         r = Reseau()
         r.set_strategie(StrategieReseauManuelle())
-        with patch("builtins.input", side_effect=reponses), patch("builtins.print"):
-            r.configurer(t)
+        with patch("builtins.input", side_effect=reponses):
+            with patch("builtins.print"):
+                r.configurer(t)
+            
 
         self.assertEqual(r.noeuds, {0: (0, 0), 1: (0, 1)})
         self.assertEqual(r.arcs, [(0, 1)])
         self.assertEqual(r.noeud_entree, 0)
         self.assertTrue(r.valider_distribution(t))
 
-    def test_config_manuelle_terminer_tout_de_suite(self):
+    def test_manuelle_fin(self):
         t = Terrain()
         t.cases = [[Case.ENTREE, Case.CLIENT]]
         r = Reseau()
         r.set_strategie(StrategieReseauManuelle())
-        with patch("builtins.input", side_effect=["5"]), patch("builtins.print"):
-            r.configurer(t)
+        with patch("builtins.input", side_effect=["5"]):
+            with patch("builtins.print"):
+                r.configurer(t)
+                
         self.assertEqual(r.noeud_entree, -1)
         self.assertFalse(r.valider_reseau())
 
